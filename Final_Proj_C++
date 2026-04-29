@@ -1,0 +1,495 @@
+#include <iostream>
+#include <string>
+#include <stdexcept>
+#include <iomanip>
+#include <limits>
+
+using namespace std;
+
+enum class Status {
+    Available,
+    Borrowed
+};
+
+struct Book {
+    int id;
+    string title;
+    string author;
+    int year;
+    string category;
+    Status status;
+
+    Book()
+        : id(0), title(""), author(""), year(0), category(""), status(Status::Available) {}
+
+    Book(int bookId,
+         const string& bookTitle,
+         const string& bookAuthor,
+         int bookYear,
+         const string& bookCategory,
+         Status bookStatus = Status::Available)
+        : id(bookId),
+          title(bookTitle),
+          author(bookAuthor),
+          year(bookYear),
+          category(bookCategory),
+          status(bookStatus) {}
+};
+
+ostream& operator<<(ostream& os, const Book& book) {
+    os << "ID: " << book.id << endl;
+    os << "Title: " << book.title << endl;
+    os << "Author: " << book.author << endl;
+    os << "Year: " << book.year << endl;
+    os << "Category: " << book.category << endl;
+    os << "Status: " << (book.status == Status::Available ? "Available" : "Borrowed") << endl;
+    return os;
+}
+
+string toLowerSimple(string text) {
+    for (char& ch : text) {
+        if (ch >= 'A' && ch <= 'Z') {
+            ch = static_cast<char>(ch - 'A' + 'a');
+        }
+    }
+    return text;
+}
+
+bool readInt(const string& prompt, int& value) {
+    cout << prompt;
+
+    if (!(cin >> value)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Invalid input. Please enter a number." << endl;
+        return false;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    return true;
+}
+
+template<class T>
+class DLL {
+private:
+    struct Node {
+        T data;
+        Node* next;
+        Node* prev;
+
+        Node(const T& value)
+            : data(value), next(nullptr), prev(nullptr) {}
+    };
+
+    Node* head;
+    Node* tail;
+    size_t _size;
+
+public:
+    DLL()
+        : head(nullptr), tail(nullptr), _size(0) {}
+
+    ~DLL() {
+        clear();
+    }
+
+    bool is_empty() const {
+        return head == nullptr;
+    }
+
+    size_t get_size() const {
+        return _size;
+    }
+
+    void push_back(const T& value) {
+        Node* newNode = new Node(value);
+
+        if (is_empty()) {
+            head = tail = newNode;
+        } else {
+            tail->next = newNode;
+            newNode->prev = tail;
+            tail = newNode;
+        }
+
+        _size++;
+    }
+
+    void clear() {
+        Node* current = head;
+
+        while (current != nullptr) {
+            Node* nextNode = current->next;
+            delete current;
+            current = nextNode;
+        }
+
+        head = nullptr;
+        tail = nullptr;
+        _size = 0;
+    }
+
+    T* find_by_id(int id) {
+        Node* current = head;
+
+        while (current != nullptr) {
+            if (current->data.id == id) {
+                return &(current->data);
+            }
+
+            current = current->next;
+        }
+
+        return nullptr;
+    }
+
+    bool remove_by_id(int id) {
+        Node* current = head;
+
+        while (current != nullptr) {
+            if (current->data.id == id) {
+                if (current->prev) {
+                    current->prev->next = current->next;
+                } else {
+                    head = current->next;
+                }
+
+                if (current->next) {
+                    current->next->prev = current->prev;
+                } else {
+                    tail = current->prev;
+                }
+
+                delete current;
+                _size--;
+                return true;
+            }
+
+            current = current->next;
+        }
+
+        return false;
+    }
+
+    void display_all() const {
+        if (is_empty()) {
+            cout << "No books in the library." << endl;
+            return;
+        }
+
+        Node* current = head;
+
+        while (current != nullptr) {
+            cout << current->data << endl;
+            current = current->next;
+        }
+    }
+
+    void search_by_title(const string& title) const {
+        if (is_empty()) {
+            cout << "No books in the library." << endl;
+            return;
+        }
+
+        string target = toLowerSimple(title);
+        bool found = false;
+
+        Node* current = head;
+
+        while (current != nullptr) {
+            if (toLowerSimple(current->data.title) == target) {
+                cout << current->data << endl;
+                found = true;
+            }
+
+            current = current->next;
+        }
+
+        if (!found) {
+            cout << "No books found with the title: " << title << endl;
+        }
+    }
+
+    void search_by_cat(const string& category) const {
+        if (is_empty()) {
+            cout << "No books in the library." << endl;
+            return;
+        }
+
+        string target = toLowerSimple(category);
+        bool found = false;
+
+        Node* current = head;
+
+        while (current != nullptr) {
+            if (toLowerSimple(current->data.category) == target) {
+                cout << current->data << endl;
+                found = true;
+            }
+
+            current = current->next;
+        }
+
+        if (!found) {
+            cout << "No books found in the category: " << category << endl;
+        }
+    }
+};
+
+class LibrarySystem {
+private:
+    DLL<Book> books;
+
+public:
+    LibrarySystem() {
+        preloadBooks();
+    }
+
+    void preloadBooks() {
+        books.push_back(Book(1001, "Cosmos", "Carl Sagan", 1980, "Science", Status::Available));
+        books.push_back(Book(1002, "Guns, Germs, and Steel", "Jared Diamond", 1997, "History", Status::Available));
+        books.push_back(Book(1003, "1984", "George Orwell", 1949, "Fiction", Status::Borrowed));
+        books.push_back(Book(1004, "Thinking, Fast and Slow", "Daniel Kahneman", 2011, "Psychology", Status::Available));
+        books.push_back(Book(1005, "Code", "Charles Petzold", 1999, "Technology", Status::Borrowed));
+        books.push_back(Book(1006, "The Selfish Gene", "Richard Dawkins", 1976, "Science", Status::Available));
+        books.push_back(Book(1007, "Sapiens", "Yuval Noah Harari", 2011, "History", Status::Available));
+        books.push_back(Book(1008, "Brave New World", "Aldous Huxley", 1932, "Fiction", Status::Available));
+        books.push_back(Book(1009, "The Interpretation of Dreams", "Sigmund Freud", 1899, "Psychology", Status::Borrowed));
+        books.push_back(Book(1010, "Clean Code", "Robert C. Martin", 2008, "Technology", Status::Available));
+        books.push_back(Book(1011, "A Brief History of Time", "Stephen Hawking", 1988, "Science", Status::Available));
+        books.push_back(Book(1012, "The Silk Roads", "Peter Frankopan", 2015, "History", Status::Available));
+        books.push_back(Book(1013, "Fahrenheit 451", "Ray Bradbury", 1953, "Fiction", Status::Borrowed));
+        books.push_back(Book(1014, "Man and His Symbols", "Carl Jung", 1964, "Psychology", Status::Available));
+        books.push_back(Book(1015, "The Pragmatic Programmer", "Andrew Hunt", 1999, "Technology", Status::Available));
+        books.push_back(Book(1016, "The Gene", "Siddhartha Mukherjee", 2016, "Science", Status::Available));
+        books.push_back(Book(1017, "1776", "David McCullough", 2005, "History", Status::Borrowed));
+        books.push_back(Book(1018, "Dune", "Frank Herbert", 1965, "Fiction", Status::Available));
+        books.push_back(Book(1019, "Flow", "Mihaly Csikszentmihalyi", 1990, "Psychology", Status::Available));
+        books.push_back(Book(1020, "Introduction to Algorithms", "Cormen", 2009, "Technology", Status::Borrowed));
+        books.push_back(Book(1021, "The Immortal Life of Henrietta Lacks", "Rebecca Skloot", 2010, "Science", Status::Available));
+        books.push_back(Book(1022, "The Wright Brothers", "David McCullough", 2015, "History", Status::Available));
+        books.push_back(Book(1023, "The Hobbit", "J.R.R. Tolkien", 1937, "Fiction", Status::Available));
+        books.push_back(Book(1024, "Emotional Intelligence", "Daniel Goleman", 1995, "Psychology", Status::Borrowed));
+        books.push_back(Book(1025, "Design Patterns", "Erich Gamma", 1994, "Technology", Status::Available));
+        books.push_back(Book(1026, "The Body", "Bill Bryson", 2019, "Science", Status::Available));
+        books.push_back(Book(1027, "Team of Rivals", "Doris Kearns Goodwin", 2005, "History", Status::Available));
+        books.push_back(Book(1028, "The Catcher in the Rye", "J.D. Salinger", 1951, "Fiction", Status::Borrowed));
+        books.push_back(Book(1029, "Drive", "Daniel H. Pink", 2009, "Psychology", Status::Available));
+        books.push_back(Book(1030, "The Mythical Man-Month", "Frederick P. Brooks Jr.", 1975, "Technology", Status::Available));
+    }
+
+    void addbook() {
+        int id;
+        int year;
+        int statusInput;
+        string title;
+        string author;
+        string category;
+
+        if (!readInt("Enter book ID: ", id)) {
+            return;
+        }
+
+        if (books.find_by_id(id) != nullptr) {
+            cout << "A book with this ID already exists." << endl;
+            return;
+        }
+
+        cout << "Enter book title: ";
+        getline(cin, title);
+
+        cout << "Enter book author: ";
+        getline(cin, author);
+
+        if (!readInt("Enter book year: ", year)) {
+            return;
+        }
+
+        cout << "Enter book category: ";
+        getline(cin, category);
+
+        if (!readInt("Enter book status (0 for Available, 1 for Borrowed): ", statusInput)) {
+            return;
+        }
+
+        if (statusInput != 0 && statusInput != 1) {
+            cout << "Invalid status. Please enter 0 or 1." << endl;
+            return;
+        }
+
+        Status status = statusInput == 1 ? Status::Borrowed : Status::Available;
+
+        books.push_back(Book(id, title, author, year, category, status));
+
+        cout << "Book added successfully!" << endl;
+    }
+
+    void removebook() {
+        int id;
+
+        if (!readInt("Enter book ID to remove: ", id)) {
+            return;
+        }
+
+        if (books.remove_by_id(id)) {
+            cout << "Book removed successfully!" << endl;
+        } else {
+            throw runtime_error("Book with ID " + to_string(id) + " not found.");
+        }
+    }
+
+    void search_by_id() {
+        int id;
+
+        if (!readInt("Enter book ID to search: ", id)) {
+            return;
+        }
+
+        Book* book = books.find_by_id(id);
+
+        if (book) {
+            cout << *book << endl;
+        } else {
+            cout << "Book with ID " << id << " not found." << endl;
+        }
+    }
+
+    void search_by_title() {
+        string title;
+
+        cout << "Enter book title to search: ";
+        getline(cin, title);
+
+        books.search_by_title(title);
+    }
+
+    void search_by_cat() {
+        string category;
+
+        cout << "Enter book category to search: ";
+        getline(cin, category);
+
+        books.search_by_cat(category);
+    }
+
+    void display_all() {
+        books.display_all();
+    }
+
+    void borrow_book() {
+        int id;
+
+        if (!readInt("Enter book ID to borrow: ", id)) {
+            return;
+        }
+
+        Book* book = books.find_by_id(id);
+
+        if (book) {
+            if (book->status == Status::Available) {
+                book->status = Status::Borrowed;
+                cout << "You have borrowed: " << book->title << endl;
+            } else {
+                throw runtime_error("That book is already borrowed.");
+            }
+        } else {
+            cout << "Book with ID " << id << " not found." << endl;
+        }
+    }
+
+    void return_book() {
+        int id;
+
+        if (!readInt("Enter book ID to return: ", id)) {
+            return;
+        }
+
+        Book* book = books.find_by_id(id);
+
+        if (book) {
+            if (book->status == Status::Borrowed) {
+                book->status = Status::Available;
+                cout << "You have returned: " << book->title << endl;
+            } else {
+                throw runtime_error("That book is not currently borrowed.");
+            }
+        } else {
+            cout << "Book with ID " << id << " not found." << endl;
+        }
+    }
+
+    void view_count() {
+        cout << "Total number of books in the library: " << books.get_size() << endl;
+    }
+
+    void run() {
+        int choice = -1;
+
+        do {
+            try {
+                cout << endl;
+                cout << "Library System Menu:" << endl;
+                cout << "1. Display all books" << endl;
+                cout << "2. Search book by ID" << endl;
+                cout << "3. Search book by title" << endl;
+                cout << "4. Search book by category" << endl;
+                cout << "5. Add a new book" << endl;
+                cout << "6. Remove a book" << endl;
+                cout << "7. Borrow a book" << endl;
+                cout << "8. Return a book" << endl;
+                cout << "9. View number of books" << endl;
+                cout << "0. Exit" << endl;
+
+                if (!readInt("Enter your choice: ", choice)) {
+                    continue;
+                }
+
+                switch (choice) {
+                    case 1:
+                        display_all();
+                        break;
+                    case 2:
+                        search_by_id();
+                        break;
+                    case 3:
+                        search_by_title();
+                        break;
+                    case 4:
+                        search_by_cat();
+                        break;
+                    case 5:
+                        addbook();
+                        break;
+                    case 6:
+                        removebook();
+                        break;
+                    case 7:
+                        borrow_book();
+                        break;
+                    case 8:
+                        return_book();
+                        break;
+                    case 9:
+                        view_count();
+                        break;
+                    case 0:
+                        cout << "Exiting the program." << endl;
+                        break;
+                    default:
+                        cout << "Invalid choice. Please try again." << endl;
+                }
+            }
+            catch (const exception& e) {
+                cerr << "An error occurred: " << e.what() << endl;
+            }
+
+        } while (choice != 0);
+    }
+};
+
+int main() {
+    LibrarySystem library;
+    library.run();
+
+    return 0;
+}
